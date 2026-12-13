@@ -1,0 +1,23 @@
+# Build output.
+/terraform-provider-cr1000
+/bin/
+/dist/
+*.test
+*.exe
+
+# OpenTofu's working files, from trying the provider out by hand.
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# Editor settings stay out, except what this project's tooling reads: LTeX+'s
+# and Codebook's dictionary of the project's words.
+.idea/
+.vscode/*
+!.vscode/ltex.dictionary.en-US.txt
+.claude/worktrees/
+.DS_Store
+*~
+.*.swp

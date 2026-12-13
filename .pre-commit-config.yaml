@@ -1,0 +1,76 @@
+# pre-commit (https://pre-commit.com) hooks. The git template installs them in
+# every new clone; `pre-commit install` does it by hand, and
+# `pre-commit run --all-files` runs them on the whole tree. Each rev is a full
+# commit SHA with its release in a `# frozen:` comment, as
+# `pre-commit autoupdate --freeze` writes them; Dependabot updates them.
+default_install_hook_types: [pre-commit, commit-msg]
+# File hooks run on commits only. Without this they would also run at every
+# other installed stage, commit-msg included, against the message file.
+default_stages: [pre-commit]
+# The license texts, this project's and those of the code it ports, stay
+# exactly as published.
+exclude: '^(LICENSE|licenses/.*)$'
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+      - id: check-toml
+      # terraform-registry-manifest.json, which must be strict JSON.
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+      # The project's words for LTeX+ and Codebook, in alphabetical order
+      # without regard to case, wherever a word was added.
+      - id: file-contents-sorter
+        files: '^\.vscode/ltex\.dictionary\.en-US\.txt$'
+        args: [--ignore-case]
+  - repo: https://github.com/qoomon/git-conventional-commits
+    rev: f00599350f1d22c14f431b4e458f1076124c0c0d  # frozen: v2.9.0
+    hooks:
+      - id: conventional-commits
+  # Prose in markup, checked by LTeX+, and the names code defines, checked
+  # by Codebook, both with the settings regulad/dotfiles installs. CI has
+  # neither, and runs pre-commit with SKIP=ltex-plus,codebook. README.md's
+  # first paragraph, which is the repository's description in
+  # .github/settings.yml. And README.md's disclosure of LLM use, at the
+  # commit-msg stage.
+  - repo: https://github.com/regulad/pre-commit-hooks
+    rev: 83c4096bab50ff8a30ba19959f888e1ace0119b3  # frozen: v0.4.1
+    hooks:
+      - id: ltex-plus
+      - id: codebook
+      - id: readme-description
+      - id: ai-usage-disclosure
+  - repo: local
+    hooks:
+      # A TODO or FIXME names its GitHub issue, as TODO(#123). Markdown and
+      # this file use the words without being sentinels.
+      - id: todo-needs-issue
+        name: TODO and FIXME name an issue, as TODO(#N)
+        language: pygrep
+        # Code only: never the commit message, which may name the words.
+        stages: [pre-commit]
+        entry: '\b(TODO|FIXME)\b(?!\(#\d+\))'
+        exclude_types: [markdown]
+        exclude: '^\.pre-commit-config\.yaml$'
+      # The Go, formatted and linted by the golangci-lint on PATH with
+      # .golangci.yml, as CI's golangci-lint-action does. Both take the whole
+      # module, not the staged files alone.
+      - id: golangci-lint-fmt
+        name: golangci-lint fmt
+        language: unsupported
+        entry: golangci-lint fmt
+        types: [go]
+        pass_filenames: false
+      - id: golangci-lint
+        name: golangci-lint run
+        language: unsupported
+        entry: golangci-lint run
+        types: [go]
+        pass_filenames: false

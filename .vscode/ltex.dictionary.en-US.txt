@@ -1,0 +1,6 @@
+Fios
+golangci
+golangci-lint
+MoCA
+OpenTofu
+tfplugindocs

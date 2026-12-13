@@ -1,0 +1,4 @@
+# LF everywhere, in the index and the working tree, whatever the cloning
+# machine's core.autocrlf: LICENSE stays byte-identical to Mozilla's copy,
+# and licenses/ to the upstream projects' own.
+* text=auto eol=lf

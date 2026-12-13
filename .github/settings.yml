@@ -1,0 +1,28 @@
+# This repository's settings, for the Probot Settings app
+# (https://github.com/repository-settings/app). Everything shared comes from
+# regulad/.github's .github/settings.yml; this file sets only what is this
+# repository's own.
+_extends: .github
+
+repository:
+  name: terraform-provider-cr1000
+  description: >-
+    OpenTofu provider for the configuration of Verizon's CR1000A and CR1000B
+    Fios routers, through the API their web interface uses.
+  homepage: ""
+  private: false
+  # Comma-and-space separated string, not a YAML list.
+  topics: opentofu, opentofu-provider, terraform-provider, verizon, fios, go
+  default_branch: master
+
+# Dependabot's ecosystem labels, one for each ecosystem in
+# .github/dependabot.yml besides pre-commit, whose updates take the shared
+# `dependencies` label. The shared settings delete any label neither file
+# lists.
+labels:
+  - name: go
+    color: "16e2e2"
+    description: Pull requests that update go code
+  - name: github_actions
+    color: "000000"
+    description: Pull requests that update GitHub Actions code

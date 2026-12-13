@@ -1,0 +1,69 @@
+# Dependabot keeps the Go modules, the docs tool in tools/, the workflows'
+# actions and the pre-commit hooks' revisions current, weekly. Each group
+# holds only minor and patch updates, in one pull request a week; major
+# updates come as pull requests of their own. Every update waits for a
+# person to merge it.
+#
+# An update waits until its release is two weeks old (`cooldown`). Security
+# updates don't wait: the cooldown doesn't apply to them.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: America/New_York
+    cooldown:
+      default-days: 14
+    groups:
+      terraform-plugin:
+        patterns: ["github.com/hashicorp/terraform-plugin-*"]
+        update-types: [minor, patch]
+      # Every other module. It excludes terraform-plugin's by the same
+      # pattern: a job refreshing one group takes every dependency that group
+      # contains, whatever other group it also belongs to.
+      gomod:
+        update-types: [minor, patch]
+        exclude-patterns: ["github.com/hashicorp/terraform-plugin-*"]
+  # tools/: terraform-plugin-docs, which `make generate` runs.
+  - package-ecosystem: gomod
+    directory: /tools
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: America/New_York
+    cooldown:
+      default-days: 14
+    groups:
+      tools:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: America/New_York
+    cooldown:
+      default-days: 14
+    groups:
+      github-actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: America/New_York
+    cooldown:
+      default-days: 14
+    # The shared settings (regulad/.github) delete any label they don't list.
+    labels: [dependencies]
+    groups:
+      pre-commit:
+        update-types: [minor, patch]

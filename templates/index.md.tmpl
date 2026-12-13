@@ -1,0 +1,43 @@
+---
+page_title: "CR1000 Provider"
+description: |-
+  Manages the configuration of Verizon's CR1000A and CR1000B Fios routers.
+---
+
+# CR1000 Provider
+
+Manages the configuration of a Verizon CR1000A or CR1000B Fios router through
+the API its web interface uses, which Verizon doesn't document.
+
+The provider is built for [OpenTofu](https://opentofu.org).
+
+## Installation
+
+Builds are served from the provider mirror at `https://opentofu.regulad.xyz/`,
+under the address `registry.opentofu.org/regulad/cr1000`. Add the mirror to
+the CLI configuration, after `direct`, so that every other provider still
+comes from its registry:
+
+```hcl
+provider_installation {
+  direct {
+    exclude = ["registry.opentofu.org/regulad/cr1000"]
+  }
+  network_mirror {
+    url     = "https://opentofu.regulad.xyz/"
+    include = ["registry.opentofu.org/regulad/cr1000"]
+  }
+}
+```
+
+Then lock it from the mirror:
+
+```shell
+tofu providers lock -net-mirror=https://opentofu.regulad.xyz/ registry.opentofu.org/regulad/cr1000
+```
+
+## Example Usage
+
+{{ tffile "examples/provider/provider.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}
