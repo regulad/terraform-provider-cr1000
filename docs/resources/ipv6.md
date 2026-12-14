@@ -52,8 +52,6 @@ resource "cr1000_ipv6" "this" {
 
 ### Read-Only
 
-- `current_lan_prefix` (String) The prefix the router advertises on the LAN (`ip6lan0_guaPrefix` and `ip6lan0_guaPrefixLen`), as `addr/len`, or null without one. Read-only: with `wan_mode = "dhcpv6_pd"` it comes from `delegated_prefix`, and changes with it. A configuration can build LAN hosts' GUAs from it, such as `cr1000_pinholes`' internal addresses, so that they follow it.
-- `delegated_prefix` (String) The prefix the router holds by DHCPv6 prefix delegation, the page's Delegated Prefix (`ipv6_wan_prefix` and `ipv6_wan_prefix_len`), as `addr/len`, or null without one. Read-only: the ISP assigns it, and may change it.
 - `id` (String) `cr1000`, or the ID it was imported with.
 
 ## Import

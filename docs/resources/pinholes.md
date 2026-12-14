@@ -3,11 +3,14 @@ page_title: "cr1000_pinholes Resource - CR1000"
 subcategory: ""
 description: |-
   The router's IPv6 pinholes, as Security & Firewall > IPv6 Pinholes lists them: every one, so that a pinhole the configuration doesn't hold is deleted, and rules = [] keeps the router without any. The router has one table: creating this resource adopts it, and destroying it changes nothing.
+  The router keeps each pinhole's address as stored, and never moves it when the prefix Verizon delegates changes: once the host's old address is gone, the pinhole opens only that stale one. A pinhole that names its host by internal_subnet_id and internal_interface_id is composed with the prefix the router holds at each apply, so that the plan after a change moves it, and neither the configuration nor the state holds the address.
 ---
 
 # `cr1000_pinholes` (Resource)
 
 The router's IPv6 pinholes, as Security & Firewall > IPv6 Pinholes lists them: every one, so that a pinhole the configuration doesn't hold is deleted, and `rules = []` keeps the router without any. The router has one table: creating this resource adopts it, and destroying it changes nothing.
+
+The router keeps each pinhole's address as stored, and never moves it when the prefix Verizon delegates changes: once the host's old address is gone, the pinhole opens only that stale one. A pinhole that names its host by `internal_subnet_id` and `internal_interface_id` is composed with the prefix the router holds at each apply, so that the plan after a change moves it, and neither the configuration nor the state holds the address.
 
 ## Example Usage
 
@@ -41,14 +44,13 @@ resource "cr1000_pinholes" "web" {
 <a id="nestedatt--rules"></a>
 ### Nested Schema for `rules`
 
-Required:
-
-- `internal_address` (String) The internal host's IPv6 address (`privateIP`). An address written in another form than the router's, such as compressed, reads as written.
-
 Optional:
 
 - `enabled` (Boolean) Whether the pinhole is open (`enable`); `true` by default.
 - `external_host` (String) The external host let in: an IPv6 address (`publicIP`) or a domain name (`publicDomain`); unset for any (`publicIP` `-1`).
+- `internal_address` (String) The internal host's IPv6 address (`privateIP`), for an address outside the delegated prefix; one inside it is written as `internal_subnet_id` and `internal_interface_id`. An address written in another form than the router's, such as compressed, reads as written.
+- `internal_interface_id` (String) With `internal_subnet_id`, in place of `internal_address`: the host's interface ID, its address's low 64 bits as four groups of lower-case hexadecimal without leading zeros, such as an EUI-64's `be24:11ff:fe0b:769e`.
+- `internal_subnet_id` (String) With `internal_interface_id`, in place of `internal_address`: the subnet between the router's delegated prefix and the interface ID, in lower-case hexadecimal, zero-padded to the subnet's width (two digits under a /56). The LAN's is `cr1000_ipv6`'s `subnet_id`.
 - `ports` (Set of String) The ports opened, each `"p"` or a range `"a-b"` (the items' `dest_port`).
 - `protocol` (String) The protocol of typed ports, the page's Custom: `tcp`, `udp`, `both` (the items' `type`). Set this and `ports`, or `service`.
 - `schedule` (String) The schedule rule the pinhole follows, by name (`schedule_rule_id`): a key of `cr1000_schedules`' `rules`; unset for Always.

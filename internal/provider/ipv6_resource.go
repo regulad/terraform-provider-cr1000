@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"net/netip"
 	"regexp"
 	"slices"
 	"strconv"
@@ -88,8 +87,6 @@ type ipv6Model struct {
 	SubnetID             types.String `tfsdk:"subnet_id"`
 	RALifetime           types.Int64  `tfsdk:"router_advertisement_lifetime_minutes"`
 	AllowWANEchoRequests types.Bool   `tfsdk:"allow_wan_echo_requests"`
-	DelegatedPrefix      types.String `tfsdk:"delegated_prefix"`
-	CurrentLANPrefix     types.String `tfsdk:"current_lan_prefix"`
 }
 
 // NewIPv6Resource returns `cr1000_ipv6`.
@@ -106,19 +103,6 @@ func NewIPv6Resource() resource.Resource {
 				"its settings, and destroying it changes nothing.",
 			Attributes: map[string]schema.Attribute{
 				"id": idAttribute(),
-				"delegated_prefix": schema.StringAttribute{
-					MarkdownDescription: "The prefix the router holds by DHCPv6 prefix delegation, the page's Delegated " +
-						"Prefix (`ipv6_wan_prefix` and `ipv6_wan_prefix_len`), as `addr/len`, or null without one. " +
-						"Read-only: the ISP assigns it, and may change it.",
-					Computed: true,
-				},
-				"current_lan_prefix": schema.StringAttribute{
-					MarkdownDescription: "The prefix the router advertises on the LAN (`ip6lan0_guaPrefix` and " +
-						"`ip6lan0_guaPrefixLen`), as `addr/len`, or null without one. Read-only: with `wan_mode = " +
-						"\"dhcpv6_pd\"` it comes from `delegated_prefix`, and changes with it. A configuration can build LAN " +
-						"hosts' GUAs from it, such as `cr1000_pinholes`' internal addresses, so that they follow it.",
-					Computed: true,
-				},
 				"enabled": storedBool("Whether IPv6 is on (`ip6eb_all`). While it is off, only this and " +
 					"`allow_wan_echo_requests` can change. `cr1000_lan`'s bridge mode turns it off."),
 				"wan_mode": storedString("How the WAN gets IPv6 (`ip6wan_proto`): "+quoted(enumNames(ipv6WANModes))+
@@ -207,8 +191,6 @@ func ipv6Read(p pages, prior *ipv6Model) (*ipv6Model, error) {
 		LANAddressLifetime:   types.Int64Null(),
 		SubnetID:             types.StringNull(),
 		AllowWANEchoRequests: p.invertedValue(pg, "ip6wantolan_ping"),
-		DelegatedPrefix:      ipv6StatusPrefix(p, "ipv6_wan_prefix", "ipv6_wan_prefix_len"),
-		CurrentLANPrefix:     ipv6StatusPrefix(p, "ip6lan0_guaPrefix", "ip6lan0_guaPrefixLen"),
 	}
 	var err error
 	if m.RALifetime, err = ipv6Minutes(p, "ip6lan0_radvd_lifetime"); err != nil {
@@ -673,20 +655,4 @@ func ipv6FormOf(p pages, plan *ipv6Model, planDNS []string, dnsKnown bool) (*ipv
 		}
 	}
 	return f, nil
-}
-
-// ipv6StatusPrefix is a prefix the IPv6 page reports, from its address and
-// length keys, as addr/len with its host bits cleared: null when the router
-// reports none ("", "0" or "::").
-func ipv6StatusPrefix(p pages, addrKey, lenKey string) types.String {
-	addr := strings.TrimSpace(p.value(connIPv6Page, addrKey))
-	length := strings.TrimSpace(p.value(connIPv6Page, lenKey))
-	if addr == "" || addr == "0" || length == "" || length == "0" {
-		return types.StringNull()
-	}
-	prefix, err := netip.ParsePrefix(addr + "/" + length)
-	if err != nil || prefix.Addr().IsUnspecified() {
-		return types.StringNull()
-	}
-	return types.StringValue(prefix.Masked().String())
 }

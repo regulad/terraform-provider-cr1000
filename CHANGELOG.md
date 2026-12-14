@@ -1,3 +1,13 @@
+## 0.3.0 (December 14, 2026)
+
+BREAKING CHANGES:
+
+* **`cr1000_ipv6`:** `delegated_prefix` and `current_lan_prefix` are removed, as they kept the delegated prefix in state; `cr1000_pinholes` composes addresses in the prefix itself.
+
+FEATURES:
+
+* **`cr1000_pinholes`:** A pinhole names its host by `internal_subnet_id` and `internal_interface_id`, which the provider composes with the router's delegated prefix at each apply, so that the plan after a change moves the pinhole, which the router itself never does. A literal `internal_address` inside the delegated prefix is refused.
+
 ## 0.2.0 (December 14, 2026)
 
 FEATURES:

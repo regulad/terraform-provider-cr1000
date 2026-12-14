@@ -37,6 +37,8 @@ func newRulesFake() *rulesFake {
 		return func() any { return map[string]any{key: r.Rows(table)()} }
 	}
 	defer r.Lock()()
+	// A delegated prefix that holds none of the tests' literal addresses.
+	r.Cfg[connIPv6Page] = map[string]string{"ipv6_wan_prefix": "2001:db8:ffff:ff00::", "ipv6_wan_prefix_len": "56"}
 	r.ROD[portRulePage] = map[string]any{"portrules": wrap("portrules", "portrule")}
 	r.ROD[portForwardPage] = map[string]any{
 		"portforwardings":          wrap("portforwardings", "forwardrule"),

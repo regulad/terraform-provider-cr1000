@@ -50,6 +50,12 @@ import (
 // for Custom sends the row's existing port_rule_id, which may be a
 // service's).
 //
+// The router stores a pinhole's internal address as text and never rewrites
+// it when the prefix Verizon delegates changes, so a pinhole may name its host
+// relative to that prefix instead (relative_ipv6.go): a subnet ID and an
+// interface ID, composed with the router's current delegated prefix at each
+// apply, and read back as such while the stored address lies in it.
+//
 // Pinholes have no key. A planned pinhole updates a router one in place,
 // keeping its ids, when both are on a service or both on typed ports and
 // they share the internal address and what they open, or else what they
@@ -74,13 +80,15 @@ var pinholeProtocols = []string{"tcp", "udp", "both"}
 var pinholeHostname = regexp.MustCompile(`^(?i)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$`)
 
 var pinholeType = types.ObjectType{AttrTypes: map[string]attr.Type{
-	"enabled":          types.BoolType,
-	"external_host":    types.StringType,
-	"internal_address": types.StringType,
-	"protocol":         types.StringType,
-	"ports":            types.SetType{ElemType: types.StringType},
-	"service":          types.StringType,
-	"schedule":         types.StringType,
+	"enabled":               types.BoolType,
+	"external_host":         types.StringType,
+	"internal_address":      types.StringType,
+	"internal_subnet_id":    types.StringType,
+	"internal_interface_id": types.StringType,
+	"protocol":              types.StringType,
+	"ports":                 types.SetType{ElemType: types.StringType},
+	"service":               types.StringType,
+	"schedule":              types.StringType,
 }}
 
 type pinholesModel struct {
@@ -89,13 +97,15 @@ type pinholesModel struct {
 }
 
 type pinholeModel struct {
-	Enabled         types.Bool   `tfsdk:"enabled"`
-	ExternalHost    types.String `tfsdk:"external_host"`
-	InternalAddress types.String `tfsdk:"internal_address"`
-	Protocol        types.String `tfsdk:"protocol"`
-	Ports           types.Set    `tfsdk:"ports"`
-	Service         types.String `tfsdk:"service"`
-	Schedule        types.String `tfsdk:"schedule"`
+	Enabled             types.Bool   `tfsdk:"enabled"`
+	ExternalHost        types.String `tfsdk:"external_host"`
+	InternalAddress     types.String `tfsdk:"internal_address"`
+	InternalSubnet      types.String `tfsdk:"internal_subnet_id"`
+	InternalInterfaceID types.String `tfsdk:"internal_interface_id"`
+	Protocol            types.String `tfsdk:"protocol"`
+	Ports               types.Set    `tfsdk:"ports"`
+	Service             types.String `tfsdk:"service"`
+	Schedule            types.String `tfsdk:"schedule"`
 }
 
 // pinholeView is a pinhole's meaning.
@@ -140,11 +150,16 @@ func NewPinholesResource() resource.Resource {
 	return &singleton[pinholesModel]{
 		name:  "pinholes",
 		what:  "the IPv6 pinholes",
-		pages: []string{pinholesPage},
+		pages: []string{pinholesPage, connIPv6Page},
 		schema: schema.Schema{
 			MarkdownDescription: "The router's IPv6 pinholes, as Security & Firewall > IPv6 Pinholes lists them: every " +
 				"one, so that a pinhole the configuration doesn't hold is deleted, and `rules = []` keeps the router " +
-				"without any. The router has one table: creating this resource adopts it, and destroying it changes nothing.",
+				"without any. The router has one table: creating this resource adopts it, and destroying it changes nothing.\n\n" +
+				"The router keeps each pinhole's address as stored, and never moves it when the prefix Verizon delegates " +
+				"changes: once the host's old address is gone, the pinhole opens only that stale one. A pinhole that names " +
+				"its host by `internal_subnet_id` and `internal_interface_id` is composed with the prefix the router holds " +
+				"at each apply, so that the plan after a change moves it, and neither the configuration nor the state holds " +
+				"the address.",
 			Attributes: map[string]schema.Attribute{
 				"id": idAttribute(),
 				"rules": schema.SetNestedAttribute{
@@ -164,10 +179,26 @@ func NewPinholesResource() resource.Resource {
 							Validators: []validator.String{stringvalidator.LengthAtLeast(1)},
 						},
 						"internal_address": schema.StringAttribute{
-							MarkdownDescription: "The internal host's IPv6 address (`privateIP`). An address written in " +
-								"another form than the router's, such as compressed, reads as written.",
-							Required:   true,
+							MarkdownDescription: "The internal host's IPv6 address (`privateIP`), for an address outside the " +
+								"delegated prefix; one inside it is written as `internal_subnet_id` and `internal_interface_id`. " +
+								"An address written in another form than the router's, such as compressed, reads as written.",
+							Optional:   true,
 							Validators: []validator.String{rulesAddrValidator{v6: true}},
+						},
+						"internal_subnet_id": schema.StringAttribute{
+							MarkdownDescription: "With `internal_interface_id`, in place of `internal_address`: the subnet " +
+								"between the router's delegated prefix and the interface ID, in lower-case hexadecimal, zero-padded " +
+								"to the subnet's width (two digits under a /56). The LAN's is `cr1000_ipv6`'s `subnet_id`.",
+							Optional:   true,
+							Validators: []validator.String{stringvalidator.RegexMatches(subnetIDPattern, "must be lower-case hexadecimal")},
+						},
+						"internal_interface_id": schema.StringAttribute{
+							MarkdownDescription: "With `internal_subnet_id`, in place of `internal_address`: the host's " +
+								"interface ID, its address's low 64 bits as four groups of lower-case hexadecimal without leading " +
+								"zeros, such as an EUI-64's `be24:11ff:fe0b:769e`.",
+							Optional: true,
+							Validators: []validator.String{stringvalidator.RegexMatches(interfaceIDPattern,
+								"must be four groups of lower-case hexadecimal without leading zeros, as in be24:11ff:fe0b:769e")},
 						},
 						"protocol": schema.StringAttribute{
 							MarkdownDescription: "The protocol of typed ports, the page's Custom: " + quoted(pinholeProtocols) +
@@ -223,6 +254,7 @@ func NewPinholesResource() resource.Resource {
 			if err != nil {
 				return nil, err
 			}
+			prefix, havePrefix := delegatedPrefix(p)
 			var priorAddrs []string
 			if prev, ok := pinholeConfigRules(prior.Rules); ok {
 				for _, r := range prev {
@@ -233,14 +265,25 @@ func NewPinholesResource() resource.Resource {
 			seen := map[string]bool{}
 			for _, r := range rows {
 				v := pinholeViewOf(r, t, s)
+				// An address in the delegated prefix reads relative to it; any
+				// other, such as one a rotation left behind, as stored.
+				addr := types.StringValue(rulesKeepText(v.addr, priorAddrs))
+				subnet, interfaceID := types.StringNull(), types.StringNull()
+				if havePrefix {
+					if sid, i, ok := splitAddress(prefix, v.addr); ok {
+						addr, subnet, interfaceID = types.StringNull(), types.StringValue(sid), types.StringValue(i)
+					}
+				}
 				obj := types.ObjectValueMust(pinholeType.AttrTypes, map[string]attr.Value{
-					"enabled":          types.BoolValue(v.enabled),
-					"external_host":    rulesNullable(rulesKeepText(v.external, priorAddrs)),
-					"internal_address": types.StringValue(rulesKeepText(v.addr, priorAddrs)),
-					"protocol":         rulesNullable(v.spec.Protocol),
-					"ports":            rulesStringSet(v.spec.Ports),
-					"service":          rulesNullable(v.spec.Service),
-					"schedule":         s.name(r.ScheduleRuleID),
+					"enabled":               types.BoolValue(v.enabled),
+					"external_host":         rulesNullable(rulesKeepText(v.external, priorAddrs)),
+					"internal_address":      addr,
+					"internal_subnet_id":    subnet,
+					"internal_interface_id": interfaceID,
+					"protocol":              rulesNullable(v.spec.Protocol),
+					"ports":                 rulesStringSet(v.spec.Ports),
+					"service":               rulesNullable(v.spec.Service),
+					"schedule":              s.name(r.ScheduleRuleID),
 				})
 				if k := obj.String(); !seen[k] {
 					seen[k] = true
@@ -262,7 +305,7 @@ func NewPinholesResource() resource.Resource {
 			if err != nil {
 				return nil, err
 			}
-			planned, err := pinholePlanned(plan.Rules)
+			planned, err := pinholePlanned(plan.Rules, p)
 			if err != nil {
 				return nil, err
 			}
@@ -406,23 +449,54 @@ func pinholeCheck(r pinholeModel) string {
 	case !r.Protocol.IsNull() && r.Ports.IsNull():
 		return "A pinhole on typed ports needs ports."
 	}
+	if !r.InternalAddress.IsUnknown() && !r.InternalSubnet.IsUnknown() && !r.InternalInterfaceID.IsUnknown() {
+		relative := !r.InternalSubnet.IsNull() || !r.InternalInterfaceID.IsNull()
+		switch {
+		case r.InternalAddress.IsNull() == !relative:
+			return "Each pinhole names its host either by internal_address, or by internal_subnet_id and internal_interface_id."
+		case relative && (r.InternalSubnet.IsNull() || r.InternalInterfaceID.IsNull()):
+			return "internal_subnet_id and internal_interface_id go together."
+		}
+	}
 	if h := r.ExternalHost.ValueString(); !r.ExternalHost.IsNull() && !pinholeIsAddr(h) && !pinholeHostname.MatchString(h) {
 		return fmt.Sprintf("external_host %q is neither an IPv6 address nor a domain name.", h)
 	}
 	return ""
 }
 
-func pinholePlanned(set types.Set) ([]pinholeView, error) {
+// pinholePlanned is the planned pinholes, each host's address composed with
+// the router's delegated prefix where the configuration names it relative to
+// the prefix.
+func pinholePlanned(set types.Set, p pages) ([]pinholeView, error) {
 	rules, ok := pinholeConfigRules(set)
 	if !ok {
 		return nil, fmt.Errorf("the planned pinholes aren't known")
 	}
+	prefix, havePrefix := delegatedPrefix(p)
 	out := make([]pinholeView, 0, len(rules))
 	for _, r := range rules {
+		addr := r.InternalAddress.ValueString()
+		switch {
+		case !r.InternalInterfaceID.IsNull():
+			if !havePrefix {
+				return nil, fmt.Errorf("the router holds no delegated prefix (cgi_ipv6.js's ipv6_wan_prefix) to compose "+
+					"the pinhole to %s with", r.InternalInterfaceID.ValueString())
+			}
+			a, err := composeAddress(prefix, r.InternalSubnet.ValueString(), r.InternalInterfaceID.ValueString())
+			if err != nil {
+				return nil, err
+			}
+			addr = a.String()
+		case havePrefix:
+			if _, _, in := splitAddress(prefix, addr); in {
+				return nil, fmt.Errorf("internal_address %s lies in the router's delegated prefix, which rotates: write it "+
+					"as internal_subnet_id and internal_interface_id, so that it follows the prefix", addr)
+			}
+		}
 		out = append(out, pinholeView{
 			enabled:  r.Enabled.ValueBool(),
 			external: r.ExternalHost.ValueString(),
-			addr:     r.InternalAddress.ValueString(),
+			addr:     addr,
 			spec: rulesSpec{
 				Service: r.Service.ValueString(), Protocol: r.Protocol.ValueString(),
 				Ports: rulesSortPorts(rulesSetStrings(r.Ports)),

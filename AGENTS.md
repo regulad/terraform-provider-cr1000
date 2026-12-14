@@ -40,6 +40,15 @@ router's web interface uses, which Verizon doesn't document.
   posts each changed key as `<enc>=<value>`, with the name from the latest
   load of a page that holds the key. Names differ per load and per page, so
   a client reads a page again before each write to it.
+- **The router never moves an address when the prefix Verizon delegates
+  changes,** as a static analysis of the CR1000A 3.6.0.2_BD firmware (the
+  CR1000B's codebase) shows. A pinhole is stored as text (`UI_pinholeRule`'s
+  `privateIP`, copied to UCI `pinhole`), and nothing that runs on a prefix
+  change rewrites it. `arc_firewallv6` opens every current GUA of the device
+  whose address list contains the stored address as a substring, and once the
+  old address is gone, only the stale literal. Static IPv6 routes are kept as
+  stored too. The IPv6 DMZ, keyed by MAC, and the router's AAAA records follow
+  a change.
 - **The router answers a save with nothing a client can read,** and the
   interface never reads the answer. A client reads the page again to see what took,
   after waiting as the page does.
@@ -91,6 +100,12 @@ router's web interface uses, which Verizon doesn't document.
   router without any: that is how parental controls and schedules stay off.
   Router-assigned IDs never appear in configuration; tables reference one
   another by name, resolved at apply.
+- **An address in the delegated prefix is named relative to it**
+  (`relative_ipv6.go`): a subnet ID and an interface ID, which the provider
+  composes with the prefix the router holds at each apply and reads back as
+  such, so that neither configuration nor state holds an address that
+  rotates. `cr1000_pinholes` takes it; a literal address inside the prefix is
+  refused.
 - **Secrets are write-only** (`<name>_wo`, written when `<name>_wo_version`
   changes), and are compared with the router's value first, so that an
   unchanged one isn't rewritten.

@@ -4,6 +4,7 @@ package provider
 
 import (
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -122,4 +123,79 @@ func TestPinholesResourceValidation(t *testing.T) {
 		})
 	}
 	resource.UnitTest(t, resource.TestCase{ProtoV6ProviderFactories: withFakeRouter(t, f.r), Steps: steps})
+}
+
+// A pinhole named relative to the delegated prefix adopts as such, keeps no
+// address in state, follows a rotation, and a literal in the prefix is
+// refused.
+func TestPinholesRelative(t *testing.T) {
+	f := rulesTableFake("pinholerule", []map[string]any{
+		{"id": 6, "enable": 1, "publicIP": "-1", "publicDomain": "", "privateIP": "2001:db8:0:100:be24:11ff:fe0b:769e", "port_rule_id": 47, "schedule_rule_id": 0},
+	},
+		map[string]any{"id": 47, "name": "", "description": "", "used": 1, "ports": []any{rulesItem(49, 1, 0, "", 1, "2022", "")}},
+	)
+	f.r.Set(connIPv6Page, "ipv6_wan_prefix", "2001:db8:0:100::")
+	relative := fakeConfig + `resource "cr1000_pinholes" "this" {
+  rules = [
+    { internal_subnet_id = "00", internal_interface_id = "be24:11ff:fe0b:769e", protocol = "tcp", ports = ["2022"] },
+  ]
+}`
+	noAddress := func(s *tfstate.State) error {
+		for k, v := range s.RootModule().Resources["cr1000_pinholes.this"].Primary.Attributes {
+			if strings.Contains(v, "2001:db8:0:") {
+				t.Errorf("state holds an address: %s = %s", k, v)
+			}
+		}
+		return nil
+	}
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: withFakeRouter(t, f.r),
+		Steps: []resource.TestStep{
+			{
+				Config: relative,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckTypeSetElemNestedAttrs("cr1000_pinholes.this", "rules.*", map[string]string{
+						"internal_subnet_id": "00", "internal_interface_id": "be24:11ff:fe0b:769e",
+					}),
+					noAddress,
+					func(*tfstate.State) error {
+						if n := rulesDBCount(f.r); n != 0 {
+							t.Errorf("adopting sent %d requests", n)
+						}
+						return nil
+					},
+				),
+			},
+			{
+				// Verizon delegates another prefix: the router's row keeps the
+				// old address, and the plan moves it.
+				PreConfig: func() { f.r.Set(connIPv6Page, "ipv6_wan_prefix", "2001:db8:0:200::") },
+				Config:    relative,
+				Check: resource.ComposeTestCheckFunc(
+					noAddress,
+					func(*tfstate.State) error {
+						defer f.r.Lock()()
+						last := f.r.DB[len(f.r.DB)-1]
+						body, _ := last["body"].([]any)
+						if len(body) != 1 {
+							t.Fatalf("the rotation sent %v", last)
+						}
+						e, _ := body[0].(map[string]any)
+						if e["type"] != "update" || e["privateIP"] != "2001:db8:0:200:be24:11ff:fe0b:769e" {
+							t.Errorf("the rotation sent %v", e)
+						}
+						return nil
+					},
+				),
+			},
+			{
+				Config: fakeConfig + `resource "cr1000_pinholes" "this" {
+  rules = [
+    { internal_address = "2001:db8:0:200::5", protocol = "tcp", ports = ["2022"] },
+  ]
+}`,
+				ExpectError: regexp.MustCompile(`lies in the router's delegated prefix`),
+			},
+		},
+	})
 }
