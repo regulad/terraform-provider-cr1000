@@ -92,6 +92,15 @@ func (p pages) flagValue(page, key string) types.Bool {
 	return types.BoolValue(p.value(page, key) == "1")
 }
 
+// invertedValue is a setting of "0" for on and "1" for off, as the router
+// stores those its pages show as a box that blocks or hides when unticked.
+func (p pages) invertedValue(page, key string) types.Bool {
+	if !p.has(page, key) {
+		return types.BoolNull()
+	}
+	return types.BoolValue(p.value(page, key) != "1")
+}
+
 func (p pages) stringValue(page, key string) types.String {
 	if !p.has(page, key) {
 		return types.StringNull()
@@ -182,6 +191,12 @@ func (c *changeSet) flag(page, key string, v types.Bool) {
 	}
 }
 
+func (c *changeSet) inverted(page, key string, v types.Bool) {
+	if !v.IsUnknown() && !v.IsNull() {
+		c.set(page, key, map[bool]string{true: "0", false: "1"}[v.ValueBool()])
+	}
+}
+
 func (c *changeSet) int64(page, key string, v types.Int64) {
 	if !v.IsUnknown() && !v.IsNull() {
 		c.set(page, key, strconv.FormatInt(v.ValueInt64(), 10))
@@ -198,6 +213,18 @@ func (c *changeSet) enum(page, key string, v types.String, m map[string]string) 
 	} else {
 		c.set(page, key, v.ValueString())
 	}
+}
+
+// changed reports whether the set changes any of keys, on any page.
+func (c *changeSet) changed(keys ...string) bool {
+	for _, ch := range c.out {
+		for _, k := range keys {
+			if ch.Key == k {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (c *changeSet) empty() bool { return len(c.out) == 0 }
