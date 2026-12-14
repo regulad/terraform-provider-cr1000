@@ -9,4 +9,11 @@ import "github.com/hashicorp/terraform-plugin-framework/resource"
 // Plug & Play and Devices > Parental Controls.
 var firewallResources = []func() resource.Resource{
 	NewSchedulesResource,
+	NewFirewallResource,
+	NewDMZResource,
+	NewFirewallLogResource,
+	NewUPnPResource,
+	NewNetworkObjectsResource,
+	NewAccessControlsResource,
+	NewParentalControlsResource,
 }
