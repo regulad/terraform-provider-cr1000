@@ -1,0 +1,77 @@
+{
+  "luci_username_admin": "edbd881f1ee2f76ba0bd70fd184f87711be991a0401fd07ccd4b199665f00761afc91731d8d8ba6cbb188b2ed5bfb465b9f3d30231eb0430b9f90fe91d136648",
+  "cases": [
+    {
+      "password": "correct horse battery",
+      "token": "",
+      "arc_md5": "d9d32071469b555fad5df61f6c54b94f341d5b2d7a246f1c5dcff1b82faae1f58f48b1b256be994a47e9a36f60178ab408d0f7517916331841cdcaf387e36f63",
+      "luci_password": "d9d32071469b555fad5df61f6c54b94f341d5b2d7a246f1c5dcff1b82faae1f58f48b1b256be994a47e9a36f60178ab408d0f7517916331841cdcaf387e36f63"
+    },
+    {
+      "password": "correct horse battery",
+      "token": "0123456789abcdef0123456789abcdef",
+      "arc_md5": "d9d32071469b555fad5df61f6c54b94f341d5b2d7a246f1c5dcff1b82faae1f58f48b1b256be994a47e9a36f60178ab408d0f7517916331841cdcaf387e36f63",
+      "luci_password": "bd33479ab0395785e1b72fa6c99e66f46566690e45af2c01fab8bcd3626caddfa3d12dbb6630255128c7990d6eadd958ab053045662dec8062b8200d470d8887"
+    },
+    {
+      "password": "correct horse battery",
+      "token": "ffffffffffffffffffffffffffffffff",
+      "arc_md5": "d9d32071469b555fad5df61f6c54b94f341d5b2d7a246f1c5dcff1b82faae1f58f48b1b256be994a47e9a36f60178ab408d0f7517916331841cdcaf387e36f63",
+      "luci_password": "ca4184c7a1dc3611e4b796876c137fe9c91de142f68ec07c9808398a374d6cd09b4e77d76a3d89febf174efd503bd078584cc005a4d5499b72b062aa2db43c88"
+    },
+    {
+      "password": "pässwörd",
+      "token": "",
+      "arc_md5": "eeb3aaa040cb6ae080fe15132a9db5a46a1df6e8135fb0cba970a4bcd37d4719b898024b99d307199313e6f8568404dd4c875010b35ebca891147026a6a45745",
+      "luci_password": "eeb3aaa040cb6ae080fe15132a9db5a46a1df6e8135fb0cba970a4bcd37d4719b898024b99d307199313e6f8568404dd4c875010b35ebca891147026a6a45745"
+    },
+    {
+      "password": "pässwörd",
+      "token": "0123456789abcdef0123456789abcdef",
+      "arc_md5": "eeb3aaa040cb6ae080fe15132a9db5a46a1df6e8135fb0cba970a4bcd37d4719b898024b99d307199313e6f8568404dd4c875010b35ebca891147026a6a45745",
+      "luci_password": "425afa9a8a28e834c1aa51dabc61a0e607deac183f17ba0388955069c31e4eda5ccc20942184fcd601160ab9cc0931b56ff4275b8cf4d0db476385cf85a82c50"
+    },
+    {
+      "password": "pässwörd",
+      "token": "ffffffffffffffffffffffffffffffff",
+      "arc_md5": "eeb3aaa040cb6ae080fe15132a9db5a46a1df6e8135fb0cba970a4bcd37d4719b898024b99d307199313e6f8568404dd4c875010b35ebca891147026a6a45745",
+      "luci_password": "48d797006ae42e746c60f64e7df66e33df16057a0764fe871bfe70078c89dfea44e5484ff44b6c531b47832f7ee270bb9e9f903489ce93571ff2ba919fb9ed4a"
+    },
+    {
+      "password": "",
+      "token": "",
+      "arc_md5": "8d5891b55ccb5f5809559d62af779ae306d2f39b23e0d2508a11e8140b049f003e4004e6f5189b5513d56c1ba75074f9efba4a02b7ab92db43496f426e46075e",
+      "luci_password": "8d5891b55ccb5f5809559d62af779ae306d2f39b23e0d2508a11e8140b049f003e4004e6f5189b5513d56c1ba75074f9efba4a02b7ab92db43496f426e46075e"
+    },
+    {
+      "password": "",
+      "token": "0123456789abcdef0123456789abcdef",
+      "arc_md5": "8d5891b55ccb5f5809559d62af779ae306d2f39b23e0d2508a11e8140b049f003e4004e6f5189b5513d56c1ba75074f9efba4a02b7ab92db43496f426e46075e",
+      "luci_password": "7967030eccd228d87c99f58a7d863db0b93d99bde1991f3c0d9e8313e4fd00cca8d0306633f151c7b737eb705c61d0192e227a65b6b932d899ddd68db48f5ac3"
+    },
+    {
+      "password": "",
+      "token": "ffffffffffffffffffffffffffffffff",
+      "arc_md5": "8d5891b55ccb5f5809559d62af779ae306d2f39b23e0d2508a11e8140b049f003e4004e6f5189b5513d56c1ba75074f9efba4a02b7ab92db43496f426e46075e",
+      "luci_password": "40f839cd87b62e14b6323066746fa5b3881b6cca07faf53943b5ec7d41d118692c90c76c46686f64f94dd65a468db432578bee37d42b2e567d87fa6aff950c26"
+    },
+    {
+      "password": "12345678901234567890123456789012",
+      "token": "",
+      "arc_md5": "1cc0e7621dc198a7947a51cbddbd6e197a21053c95996cd9b4279f8d3f4e44e5a112b16c32e6d2eec7ad5e2f9a7e2bf07b8c2a19ac010b7a31fa35714cde5153",
+      "luci_password": "1cc0e7621dc198a7947a51cbddbd6e197a21053c95996cd9b4279f8d3f4e44e5a112b16c32e6d2eec7ad5e2f9a7e2bf07b8c2a19ac010b7a31fa35714cde5153"
+    },
+    {
+      "password": "12345678901234567890123456789012",
+      "token": "0123456789abcdef0123456789abcdef",
+      "arc_md5": "1cc0e7621dc198a7947a51cbddbd6e197a21053c95996cd9b4279f8d3f4e44e5a112b16c32e6d2eec7ad5e2f9a7e2bf07b8c2a19ac010b7a31fa35714cde5153",
+      "luci_password": "3ead4f8d3db7ac0a4106368eb98dc9eb6b70d3536c712b0c76681c7e6cb6fa94a555d1d8f56e081fdfe957086b823335a1a5035bbe3c1264a7660e4725ab3ee5"
+    },
+    {
+      "password": "12345678901234567890123456789012",
+      "token": "ffffffffffffffffffffffffffffffff",
+      "arc_md5": "1cc0e7621dc198a7947a51cbddbd6e197a21053c95996cd9b4279f8d3f4e44e5a112b16c32e6d2eec7ad5e2f9a7e2bf07b8c2a19ac010b7a31fa35714cde5153",
+      "luci_password": "2094a09ea7a783768111ccd9e987c9ff6bc768436d9ac957ea3dd8664289f5ccbaab286621e85bca4f61fa5fc0a159c8c9c77cd7987f33da7671655b45489b0d"
+    }
+  ]
+}
