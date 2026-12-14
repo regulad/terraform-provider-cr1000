@@ -20,11 +20,12 @@ docs-validate:
 fmt:
 	golangci-lint fmt
 
-# The unit tests; the resource tests skip without TF_ACC.
+# Every test: the client's, and each resource's against a fake router through
+# OpenTofu.
 test:
-	go test -v -cover -timeout=120s ./...
+	go test -v -cover -timeout 20m ./...
 
-# Every test, the resource tests included, which drive OpenTofu.
+# The same, with TF_ACC set.
 testacc:
 	TF_ACC=1 go test -v -cover -timeout 20m ./...
 

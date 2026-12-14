@@ -27,8 +27,8 @@ Requires Go (the version in [`go.mod`](go.mod)), OpenTofu, `jq`, and
 | Command              | What it does                                                                         |
 | -------------------- | ------------------------------------------------------------------------------------ |
 | `make build`         | Builds the provider                                                                  |
-| `make test`          | Runs the unit tests                                                                  |
-| `make testacc`       | Also runs the resource tests, which drive OpenTofu                                   |
+| `make test`          | Runs the tests, each resource's against a fake router through OpenTofu               |
+| `make testacc`       | The same, with `TF_ACC` set                                                          |
 | `make lint`          | Lints the Go with `golangci-lint`                                                    |
 | `make generate`      | Formats the examples and regenerates `docs/` from them, `templates/` and the schema  |
 | `make docs-validate` | Checks `docs/` with tfplugindocs                                                     |

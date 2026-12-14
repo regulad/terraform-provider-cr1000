@@ -5,7 +5,7 @@ description: |-
 {{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
 ---
 
-# {{.Name}} ({{.Type}})
+# `{{.Name}}` ({{.Type}})
 
 {{ .Description | trimspace }}
 
@@ -25,7 +25,7 @@ description: |-
 {{- end }}
 {{- if .HasImportIDConfig }}
 
-With an [`import` block](https://opentofu.org/docs/language/import/):
+With [`import` blocks](https://opentofu.org/docs/language/import/):
 
 {{ tffile .ImportIDConfigFile }}
 {{- end }}
