@@ -7,13 +7,23 @@ package provider
 import (
 	"context"
 	"os"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/regulad/terraform-provider-cr1000/internal/client"
 )
+
+// newClient makes the client of a router; tests replace it to reach a fake
+// router.
+var newClient = func(url, password string) *client.Client {
+	return &client.Client{URL: url, Password: password}
+}
 
 // Address is the provider's address, under which the mirror at
 // https://opentofu.regulad.xyz/ serves it.
@@ -76,18 +86,37 @@ func (p *CR1000Provider) Configure(ctx context.Context, req provider.ConfigureRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	if config.URL.IsUnknown() || config.Password.IsUnknown() {
+		return // Known at apply; the resources read nothing until then.
+	}
+	u := config.URL.ValueString()
+	if u == "" {
+		u = os.Getenv(EnvURL)
+	}
+	if u == "" {
+		u = DefaultURL
+	}
+	if !strings.HasPrefix(u, "https://") {
+		resp.Diagnostics.AddAttributeError(path.Root("url"), "Invalid URL",
+			"The router's web interface is reached over HTTPS: give url as https://<address>.")
+		return
+	}
 	password := config.Password.ValueString()
 	if password == "" {
 		password = os.Getenv(EnvPassword)
 	}
-	if password == "" && !config.Password.IsUnknown() {
+	if password == "" {
 		resp.Diagnostics.AddError("Missing password",
 			"Set password or "+EnvPassword+" to the router's administrator password.")
+		return
 	}
+	c := newClient(u, password)
+	resp.ResourceData = c
+	resp.DataSourceData = c
 }
 
 func (p *CR1000Provider) Resources(_ context.Context) []func() resource.Resource {
-	return nil
+	return allResources()
 }
 
 func (p *CR1000Provider) DataSources(_ context.Context) []func() datasource.DataSource {
