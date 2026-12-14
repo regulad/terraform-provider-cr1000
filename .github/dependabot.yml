@@ -1,8 +1,8 @@
-# Dependabot keeps the Go modules, the docs tool in tools/, the workflows'
-# actions and the pre-commit hooks' revisions current, weekly. Each group
-# holds only minor and patch updates, in one pull request a week; major
-# updates come as pull requests of their own. Every update waits for a
-# person to merge it.
+# Dependabot keeps the Go modules, the docs tool in tools/, the Dockerfile's
+# base images, the workflows' actions and the pre-commit hooks' revisions
+# current, weekly. Each group holds only minor and patch updates, in one pull
+# request a week; major updates come as pull requests of their own. Every
+# update waits for a person to merge it.
 #
 # An update waits until its release is two weeks old (`cooldown`). Security
 # updates don't wait: the cooldown doesn't apply to them.
@@ -66,4 +66,17 @@ updates:
     labels: [dependencies]
     groups:
       pre-commit:
+        update-types: [minor, patch]
+  # The Dockerfile's base images, for cmd/cr1000-pinholes's image.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: America/New_York
+    cooldown:
+      default-days: 14
+    groups:
+      docker:
         update-types: [minor, patch]

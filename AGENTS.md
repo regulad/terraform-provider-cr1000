@@ -15,6 +15,10 @@ router's web interface uses, which Verizon doesn't document.
   off and the Wi-Fi settings stay as declared.
 - **Devices:** the CR1000A and the CR1000B, which share one web API. The
   README lists the models and firmware a release supports.
+- **`cr1000-pinholes`** (`cmd/cr1000-pinholes`), as Parker decided: a
+  command that moves the router's IPv6 pinholes into its current delegated
+  prefix between applies, which the router never does itself. It runs once
+  per call, under a timer, as a container image `docker-publish.yml` builds.
 - **Non-goals:** anything that isn't configuration (firmware uploads,
   configuration backups and restores, diagnostics, logs, reboots), the
   CE1000A extenders, and Verizon's routers with the other web API, such as
@@ -154,6 +158,11 @@ its upstream's MIT notice in `licenses/`, as the prior art above says.
 Go keeps code in packages at the module's root and under `internal/`, not in
 `src/`.
 
+- `cmd/cr1000-pinholes/`: the pinhole command, around
+  `provider.FollowDelegatedPrefix` (`internal/provider/pinholes_follow.go`),
+  which sends the update `cr1000_pinholes` would. `Dockerfile` builds its
+  image, which `docker-publish.yml` publishes to
+  `ghcr.io/regulad/cr1000-pinholes` for each release tag.
 - `main.go` serves the provider under the address `provider.Address`,
   `registry.opentofu.org/regulad/cr1000`.
 - `internal/client/`: the router's API client.

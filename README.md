@@ -19,6 +19,22 @@ The provider is on no public registry. Builds are served from the mirror at
 `registry.opentofu.org/regulad/cr1000`; see [`docs/index.md`](docs/index.md)
 for the CLI configuration that reaches it.
 
+## `cr1000-pinholes`
+
+The router keeps each IPv6 pinhole's address as stored, and never moves it when
+the prefix Verizon delegates changes. `cr1000-pinholes` does: run once, it moves
+every pinhole whose host fell outside the router's current delegated prefix into
+it, keeping the address's subnet ID and interface ID, as `cr1000_pinholes`
+composes them, so that the next plan stays empty. It reads `CR1000_URL` and
+`CR1000_PASSWORD`, and exits 1 on any failure. Run it under a timer, every few
+minutes:
+
+```sh
+podman run --rm -e CR1000_URL=https://192.168.1.1 -e CR1000_PASSWORD ghcr.io/regulad/cr1000-pinholes:0.4
+```
+
+The image is built for `linux/amd64` (x86-64-v3) and `linux/arm64` for each release.
+
 ## Development
 
 Requires Go (the version in [`go.mod`](go.mod)), OpenTofu, `jq`, and

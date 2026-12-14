@@ -1,3 +1,9 @@
+## 0.4.0 (December 14, 2026)
+
+FEATURES:
+
+* **`cr1000-pinholes`:** A command, and a container image at `ghcr.io/regulad/cr1000-pinholes`, that moves the router's IPv6 pinholes into its current delegated prefix between applies, keeping each address's subnet ID and interface ID, as `cr1000_pinholes` composes them.
+
 ## 0.3.0 (December 14, 2026)
 
 BREAKING CHANGES:

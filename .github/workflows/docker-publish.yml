@@ -1,0 +1,46 @@
+name: Docker
+
+# The cr1000-pinholes image, from the Dockerfile, for each release tag and on
+# demand. docker/github-builder checks out the git tree, builds each platform
+# on a native runner, merges the manifest list, and signs provenance.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: docker/github-builder/.github/workflows/build.yml@484676bccc2a2e573625b1b506d935e1224ee334 # v1.21.0
+    with:
+      output: image
+      push: true
+      context: "."
+      file: "./Dockerfile"
+      # amd64 at x86-64-v3 and arm64, each on its own runner.
+      platforms: linux/amd64/v3,linux/arm64
+      fail-fast: true
+      cache: true
+      cache-scope: cr1000-pinholes
+      cache-mode: max
+      meta-images: ghcr.io/${{ github.repository_owner }}/cr1000-pinholes
+      meta-flavor: |
+        latest=false
+      # A release's version, and its major.minor, which homelab's Quadlet
+      # follows with podman-auto-update: within 0.x a minor release may break.
+      meta-tags: |
+        type=semver,pattern={{version}}
+        type=semver,pattern={{major}}.{{minor}}
+        type=sha,format=long,prefix=
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
