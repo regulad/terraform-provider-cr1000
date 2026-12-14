@@ -8,6 +8,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 
+	"github.com/regulad/terraform-provider-cr1000/internal/client"
 	"github.com/regulad/terraform-provider-cr1000/internal/fakerouter"
 )
 
@@ -28,6 +29,7 @@ func ipv6Router() *fakerouter.Router {
 		"ip6d_lan1_poolS": "", "ip6d_lan1_poolE": "", "ip6d_lan1_vdLifetime": "",
 		"ip6lan_subid0": "00", "ip6lan_subid1": "", "ip6lan0_radvd_lifetime": "900",
 		"ip6wantolan_ping": "1", "wan_br_enable": "0",
+		"ipv6_wan_prefix": "2001:db8:0:100::", "ipv6_wan_prefix_len": "56",
 	})
 	return r
 }
@@ -71,6 +73,8 @@ func TestIPv6Resource(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckNoResourceAttr("cr1000_ipv6.this", "lan_pool_start"),
 					resource.TestCheckNoResourceAttr("cr1000_ipv6.this", "lan_prefix"),
+					resource.TestCheckResourceAttr("cr1000_ipv6.this", "delegated_prefix", "2001:db8:0:100::/56"),
+					resource.TestCheckResourceAttr("cr1000_ipv6.this", "current_lan_prefix", "2001:db8:0:100::/64"),
 					resource.TestCheckNoResourceAttr("cr1000_ipv6.this", "dns_servers"),
 					connExpect(t, r, &seen),
 				),
@@ -245,5 +249,26 @@ func TestIPv6ResourceRefusals(t *testing.T) {
 	})
 	if n := formCount(r); n != 0 {
 		t.Errorf("the refusals sent %d forms", n)
+	}
+}
+
+// The prefixes the router reports read as addr/len with the host bits
+// cleared, and as null when it reports none.
+func TestIPv6StatusPrefix(t *testing.T) {
+	for _, c := range []struct{ addr, length, want string }{
+		{"2001:db8:0:1a5::", "64", "2001:db8:0:1a5::/64"},
+		{"2001:db8:0:1a5::1", "56", "2001:db8:0:100::/56"},
+		{"", "64", ""},
+		{"0", "0", ""},
+		{"::", "64", ""},
+		{"not an address", "64", ""},
+	} {
+		p := pages{connIPv6Page: &client.Page{Cfg: map[string]client.Cfg{
+			"a": {Value: c.addr}, "n": {Value: c.length},
+		}}}
+		got := ipv6StatusPrefix(p, "a", "n")
+		if c.want == "" && !got.IsNull() || c.want != "" && got.ValueString() != c.want {
+			t.Errorf("ipv6StatusPrefix(%q, %q) = %v, want %q", c.addr, c.length, got, c.want)
+		}
 	}
 }

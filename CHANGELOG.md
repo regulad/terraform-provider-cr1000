@@ -1,3 +1,9 @@
+## 0.2.0 (December 14, 2026)
+
+FEATURES:
+
+* **`cr1000_ipv6`:** The read-only `delegated_prefix` and `current_lan_prefix` report the prefixes the router holds and advertises, so that a configuration can build LAN hosts' GUAs that follow a delegated prefix as it changes.
+
 ## 0.1.0 (December 14, 2026)
 
 FEATURES:
